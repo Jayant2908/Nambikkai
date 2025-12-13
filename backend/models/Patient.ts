@@ -23,13 +23,45 @@ const patientSchema = new mongoose.Schema({
     type: String,
     required: false
   },
+  yearsWithKneePain: {
+    type: Number,
+    required: false,
+    default: 0,
+  },
+  monthsWithKneePain: {
+    type: Number,
+    required: false,
+    default: 0,
+  },
   kneeCondition: {
     type: String,
     required: true
   },
+  stageofknee: {
+    type: String,
+    required: false,
+    default: 'Not Specified'
+  },
+  monthsSinceSurgery: {
+    type: Number,
+    required: false,
+    default: 0,
+  },
   otherMorbidities: {
     type: String,
     default: 'None'
+  },
+  AnyotherKneeIssues: {
+    type: String,
+    default: 'None'
+  },
+  vasScores: {
+    type: [Number],   // array of answers [1–6]
+    default: []
+  },
+  vasAverage: {
+    type: Number,
+    default: 0
   },
   rehabDuration: {
     type: String,
@@ -37,9 +69,10 @@ const patientSchema = new mongoose.Schema({
   },
   mriImage: {
     type: String,
-    required: false
+    required: false,
+    default: null
   },
-  patientCode: {
+  patientId: {
     type: String,
     required: true,
     unique: true

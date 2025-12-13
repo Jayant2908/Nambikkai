@@ -8,11 +8,8 @@ import {
   getPatientByCode
 } from '../controllers/hospitalAdminController';
 import { authMiddleware } from '../middleware/auth';
-import { HospitalAdmin } from '../models';
-import { SuperAdminAuthMiddleware } from '../middleware/authSuperAdmin';
 
 const router: Router = express.Router();
-
 
 // Auth routes (no auth middleware needed)
 router.post('/login', loginHospitalAdmin);
@@ -21,7 +18,14 @@ router.post('/login', loginHospitalAdmin);
 router.get('/dashboard', authMiddleware, getDashboardData);
 router.post('/doctors', authMiddleware, createDoctor);
 router.post('/allocate-tests/:doctorId', authMiddleware, allocateTests);
-router.post('/appointments', authMiddleware, createAppointment);
+
+// ✅ JSON only — removed multer upload
+router.post(
+  '/appointments',
+  authMiddleware,
+  createAppointment
+);
+
 router.get('/patient/:patientCode', getPatientByCode);
 
-export default router; 
+export default router;

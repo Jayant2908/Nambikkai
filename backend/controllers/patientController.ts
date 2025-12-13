@@ -6,10 +6,10 @@ import { User } from '../models/User';
 // Get patient profile by patient code
 export const getPatientProfile = async (req: Request, res: Response) => {
   try {
-    const { patientCode } = req.params;
+    const { patientId } = req.params;
 
-    const patient = await Patient.findOne({ patientCode }).populate('userId', 'name');
-    
+    const patient = await Patient.findOne({ patientId }).populate('userId', 'name');
+
     if (!patient) {
       return res.status(404).json({ message: 'Patient not found' });
     }
@@ -23,11 +23,18 @@ export const getPatientProfile = async (req: Request, res: Response) => {
         sex: patient.sex,
         phoneNumber: patient.phoneNumber,
         address: patient.address,
+        yearsWithKneePain: patient.yearsWithKneePain,
+        monthsWithKneePain: patient.monthsWithKneePain,
         kneeCondition: patient.kneeCondition,
+        stageofknee: patient.stageofknee,
+        monthsSinceSurgery: patient.monthsSinceSurgery,
         otherMorbidities: patient.otherMorbidities,
+        AnyotherKneeIssues: patient.AnyotherKneeIssues,
+        vasScores: patient.vasScores || [],
+        vasAverage: patient.vasAverage || null,
         rehabDuration: patient.rehabDuration,
         mriImage: patient.mriImage,
-        patientCode: patient.patientCode,
+        patientId: patient.patientId,
         tests: patient.tests
       }
     });
@@ -40,20 +47,16 @@ export const getPatientProfile = async (req: Request, res: Response) => {
 // Get patient tests by patient code
 export const getPatientTests = async (req: Request, res: Response) => {
   try {
-    const { patientCode } = req.params;
+    const { patientId } = req.params;
 
-    const patient = await Patient.findOne({ patientCode });
-    
+    const patient = await Patient.findOne({ patientId });
+
     if (!patient) {
       return res.status(404).json({ message: 'Patient not found' });
     }
 
-    console.log('Patient found:', patient._id);
-    console.log('Patient tests array:', patient.tests);
-
-    // Get all tests for this patient using the tests array from patient
     const tests = await Test.find({ _id: { $in: patient.tests } })
-      .sort({ testDate: -1 }) // Most recent first
+      .sort({ createdAt: -1 })
       .populate({
         path: 'doctorId',
         populate: {
@@ -62,22 +65,20 @@ export const getPatientTests = async (req: Request, res: Response) => {
         }
       });
 
-    console.log('Tests found:', tests.length);
-    console.log('Tests data:', tests);
-
     res.json({
       success: true,
       data: tests.map((test: any) => ({
         _id: test._id,
-        testDate: test.testDate,
-        legTested: test.legTested,
+        appointmentId: test.appointmentId,
+        upperPuckIdLeft: test.upperPuckIdLeft,
+        upperPuckIdRight: test.upperPuckIdRight,
+        lowerPuckIdLeft: test.lowerPuckIdLeft,
+        lowerPuckIdRight: test.lowerPuckIdRight,
         legLength: test.legLength,
-        maxRangeOfMotion: test.maxRangeOfMotion,
-        maxLinearDisplacement: test.maxLinearDisplacement,
-        maxAngularDisplacement: test.maxAngularDisplacement,
+        timestamp: test.timestamp,
         doctorNotes: test.doctorNotes,
         doctorName: test.doctorId?.userId?.name || 'Unknown Doctor',
-        puckId: test.puckId
+        reportUrl: test.reportUrl || null,
       }))
     });
   } catch (error) {
@@ -90,7 +91,6 @@ export const getPatientTests = async (req: Request, res: Response) => {
 export const getTestReport = async (req: Request, res: Response) => {
   try {
     const { testId } = req.params;
-    console.log('Fetching test report for testId:', testId);
 
     const test = await Test.findById(testId)
       .populate({
@@ -101,28 +101,21 @@ export const getTestReport = async (req: Request, res: Response) => {
         }
       });
 
-    console.log('Test found:', test);
-
     if (!test) {
       return res.status(404).json({ message: 'Test not found' });
     }
 
-    // Get patient code from query params
-    const patientCode = req.query.patientCode as string;
-    
-    if (!patientCode) {
+    const patientId = req.query.patientId as string;
+    if (!patientId) {
       return res.status(400).json({ message: 'Patient code is required' });
     }
 
-    // Get patient info using the patient code
-    const patient = await Patient.findOne({ patientCode }).populate('userId', 'name');
-    
+    const patient = await Patient.findOne({ patientId }).populate('userId', 'name');
     if (!patient) {
       return res.status(404).json({ message: 'Patient not found' });
     }
 
-    // Verify that this test belongs to this patient
-    if (!patient.tests.some(test => test.toString() === testId)) {
+    if (!patient.tests.some(t => t.toString() === testId)) {
       return res.status(403).json({ message: 'This test does not belong to the specified patient' });
     }
 
@@ -130,21 +123,19 @@ export const getTestReport = async (req: Request, res: Response) => {
       success: true,
       data: {
         _id: test._id,
-        testDate: test.testDate,
-        legTested: test.legTested,
+        appointmentId: test.appointmentId,
+        upperPuckIdLeft: test.upperPuckIdLeft,
+        upperPuckIdRight: test.upperPuckIdRight,
+        lowerPuckIdLeft: test.lowerPuckIdLeft,
+        lowerPuckIdRight: test.lowerPuckIdRight,
         legLength: test.legLength,
-        maxRangeOfMotion: test.maxRangeOfMotion,
-        maxLinearDisplacement: test.maxLinearDisplacement,
-        maxAngularDisplacement: test.maxAngularDisplacement,
-        doctorNotes: test.doctorNotes,
+        timestamp: test.timestamp,
         doctorName: (test as any).doctorId?.userId?.name || 'Unknown Doctor',
-        puckId: test.puckId,
-        timeSeriesData: test.timeSeriesData,
         patient: {
           name: (patient.userId as any)?.name || 'Unknown Patient',
           age: patient.age,
           sex: patient.sex,
-          kneeCondition: patient.kneeCondition
+          kneeCondition: patient.kneeCondition,
         }
       }
     });

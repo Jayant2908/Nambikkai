@@ -28,13 +28,43 @@ const appointmentSchema = new mongoose.Schema({
     ref: 'Doctor',
     required: true
   },
+  yearsWithKneePain: {
+    type: Number,
+    required: false,
+    default: 0,
+  },
+  monthsWithKneePain: {
+    type: Number,
+    required: false,
+    default: 0,
+  },
   kneeCondition: {
     type: String,
     required: true
   },
+  stageofknee: {
+    type: String,
+    required: false
+  },
+  monthsSinceSurgery: {
+    type: Number,
+    required: false
+  },
   otherMorbidities: {
     type: String,
     default: 'None'
+  },
+  AnyotherKneeIssues: {
+    type: String,
+    default: 'None'
+  },
+  vasScores: {
+    type: [Number],   // array of answers [1–6]
+    default: []
+  },
+  vasAverage: {
+    type: Number,
+    default: 0
   },
   rehabDuration: {
     type: String,
@@ -44,7 +74,7 @@ const appointmentSchema = new mongoose.Schema({
     type: String,
     required: false
   },
-  patientCode: {
+  patientId: {
     type: String,
     required: false
   },

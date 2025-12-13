@@ -51,6 +51,7 @@ interface TestMetrics {
   testsRemaining: number
 }
 
+
 const HospitalAdminDashboard: React.FC = () => {
   const navigate = useNavigate()
   const [HospitalName, setHospitalName] = useState("")
@@ -81,14 +82,21 @@ const HospitalAdminDashboard: React.FC = () => {
     sex: "Male" as "Male" | "Female" | "Other",
     phoneNumber: "",
     address: "",
+    yearsWithKneePain: "",
+    monthsWithKneePain: "",
     kneeCondition: "",
+    stageofknee: "",
+    monthsSinceSurgery: "",
     otherMorbidities: "",
+    AnyotherKneeIssues: "",
     rehabDuration: "",
     mriImage: "",
+    vasScores: [0, 0, 0, 0, 0, 0], // ✅ array
+    vasAverage: 0,
     doctorId: "",
     appointmentDate: ""
   });
-  const [patientCode, setPatientCode] = useState("");
+  const [patientId, setpatientId] = useState("");
   const [fetchingPatient, setFetchingPatient] = useState(false);
   const [showPatientIdModal, setShowPatientIdModal] = useState(false);
   const [newPatientId, setNewPatientId] = useState("");
@@ -202,6 +210,17 @@ const HospitalAdminDashboard: React.FC = () => {
       </Layout>
     )
   }
+  
+const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const file = e.target.files?.[0];
+  if (file) {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setNewAppointment({ ...newAppointment, mriImage: reader.result as string });
+    };
+    reader.readAsDataURL(file); // ✅ converts to base64
+  }
+};
 
   if (error) {
     return (
@@ -766,8 +785,8 @@ const HospitalAdminDashboard: React.FC = () => {
               <div className="flex-1">
                 <Label className="text-xs font-medium text-gray-700 dark:text-gray-300">Patient Code</Label>
                 <Input
-                  value={patientCode}
-                  onChange={e => setPatientCode(e.target.value.toUpperCase())}
+                  value={patientId}
+                  onChange={e => setpatientId(e.target.value.toUpperCase())}
                   placeholder="Enter patient code (e.g., ABC123)"
                   className="h-8 text-sm"
                   maxLength={6}
@@ -775,11 +794,11 @@ const HospitalAdminDashboard: React.FC = () => {
               </div>
               <Button
                 className="h-8 text-xs bg-blue-600 hover:bg-blue-700"
-                disabled={!patientCode || fetchingPatient}
+                disabled={!patientId || fetchingPatient}
                 onClick={async () => {
                   setFetchingPatient(true);
                   try {
-                    const res = await hospitalAdminApi.getPatientByCode( patientCode);
+                    const res = await hospitalAdminApi.getPatientByCode( patientId);
                     const data = res.data.data;
                     setNewAppointment(prev => ({
                       ...prev,
@@ -788,11 +807,21 @@ const HospitalAdminDashboard: React.FC = () => {
                       sex: data.sex || "Male",
                       phoneNumber: data.phoneNumber || "",
                       address: data.address || "",
+                      monthsWithKneePain: data.monthsWithKneePain ? String(data.monthsWithKneePain) : "",
+                      yearsWithKneePain: data.yearsWithKneePain ? String(data.yearsWithKneePain) : "",
                       kneeCondition: data.kneeCondition || "",
+                      stageofknee: data.stageofknee || "",
+                      monthsSinceSurgery: data.monthsSinceSurgery !== undefined ? String(data.monthsSinceSurgery): "",
                       otherMorbidities: data.otherMorbidities || "",
                       rehabDuration: data.rehabDuration || "",
-                      mriImage: data.mriImage || ""
+                       vasScores: data.vasScores && Array.isArray(data.vasScores) 
+                        ? data.vasScores 
+                        : [0, 0, 0, 0, 0, 0],
+
+                      vasAverage: data.vasAverage !== undefined ? data.vasAverage : 0,
+                      mriImage: data.mriImage || null
                     }));
+
                     toast({ title: "Patient found", description: `Details for ${data.name} loaded.` });
                   } catch (err: any) {
                     toast({
@@ -870,19 +899,115 @@ const HospitalAdminDashboard: React.FC = () => {
                 className="h-8 text-sm"
               />
             </div>
+
+            <div className="space-y-1">
+              <Label className="text-xs font-medium text-gray-700 dark:text-gray-300">
+                Duration of Knee Pain
+              </Label>
+              <div className="flex gap-2">
+                <Input
+                  type="number"
+                  min={0}
+                  step={1}
+                  value={newAppointment.yearsWithKneePain}
+                  onChange={e =>
+                    setNewAppointment({
+                      ...newAppointment,
+                      yearsWithKneePain: e.target.value
+                    })
+                  }
+                  placeholder="Years"
+                  className="h-8 text-sm w-1/2"
+                />
+                <Input
+                  type="number"
+                  min={0}
+                  step={1}
+                  value={newAppointment.monthsWithKneePain}
+                  onChange={e =>
+                    setNewAppointment({
+                      ...newAppointment,
+                      monthsWithKneePain: e.target.value
+                    })
+                  }
+                  placeholder="Months"
+                  className="h-8 text-sm w-1/2"
+                />
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1">
                 <Label className="text-xs font-medium text-gray-700 dark:text-gray-300 flex items-center gap-1">
-                  <span>Knee Condition</span>
+                  <span>Patient Condition</span>
+                  <span className="text-red-500">*</span>
+                </Label>
+                <select
+                  value={newAppointment.kneeCondition}
+                  onChange={e => setNewAppointment({ ...newAppointment, kneeCondition: e.target.value })}
+                  className="h-8 text-sm w-full rounded-md border border-gray-300 bg-white px-2 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-200"
+                >
+                  <option value="">Select condition</option>
+                  <option value="arthritis">Arthritis</option>
+                  <option value="acl">ACL</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs font-medium text-gray-700 dark:text-gray-300 flex items-center gap-1">
+                  <span>Stage of Knee</span>
+                  <span className="text-red-500">*</span>
+                </Label>
+                <input
+                  list="stageOfKneeOptions"
+                  value={newAppointment.stageofknee}
+                  onChange={e => setNewAppointment({ ...newAppointment, stageofknee: e.target.value })}
+                  placeholder="Select or type stage"
+                  className="h-8 text-sm border rounded px-2 w-full bg-white dark:bg-gray-800"
+                />
+                <datalist id="stageOfKneeOptions">
+                  <option value="Just Check Up" />
+                  <option value="Pre Surgery" />
+                  <option value="During Surgery" />
+                  <option value="Post Surgery" />
+                </datalist>
+              </div>
+
+              <div className="space-y-1">
+                <Label className="text-xs font-medium text-gray-700 dark:text-gray-300 flex items-center gap-1">
+                  <span>Months Since Surgery</span>
                   <span className="text-red-500">*</span>
                 </Label>
                 <Input
-                  value={newAppointment.kneeCondition}
-                  onChange={e => setNewAppointment({ ...newAppointment, kneeCondition: e.target.value })}
-                  placeholder="e.g., Post Surgery, Sports Injury"
+                  type="number"
+                  value={newAppointment.monthsSinceSurgery || ""}
+                  onChange={e => setNewAppointment({ ...newAppointment, monthsSinceSurgery: e.target.value })}
+                  placeholder="e.g., 6"
                   className="h-8 text-sm"
+                  min={0}
                 />
               </div>
+
+              <div className="space-y-1">
+                <Label className="text-xs font-medium text-gray-700 dark:text-gray-300">
+                  Upload MRI Image/PDF
+                </Label>
+                <Input
+                type="file"
+                accept=".jpg,.jpeg,.png,.pdf"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                      setNewAppointment((prev) => ({ ...prev, mriImage: reader.result as string }));
+                    };
+                    reader.readAsDataURL(file); // converts image/PDF → base64 string
+                  }
+                }}
+                className="h-8 text-sm"
+              />
+              </div>
+
               <div className="space-y-1">
                 <Label className="text-xs font-medium text-gray-700 dark:text-gray-300">Rehabilitation Duration</Label>
                 <Input
@@ -898,6 +1023,25 @@ const HospitalAdminDashboard: React.FC = () => {
               </div>
             </div>
             <div className="space-y-1">
+              <Label className="text-xs font-medium text-gray-700 dark:text-gray-300">
+                Any Other Knee Conditions
+              </Label>
+              <select
+                value={newAppointment.AnyotherKneeIssues}
+                onChange={e => setNewAppointment({ ...newAppointment, AnyotherKneeIssues: e.target.value })}
+                className="h-8 text-sm border rounded-md px-2 dark:bg-gray-800 dark:text-gray-200"
+              >
+                <option value="">Select an option</option>
+                <option value="GENU RECURVATUM">GENU RECURVATUM</option>
+                <option value="HAMSTRING TIGHTNESS">HAMSTRING TIGHTNESS</option>
+                <option value="NONE">NONE</option>
+              </select>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Please select if the patient has other knee issues
+              </p>
+            </div>
+
+            <div className="space-y-1">
               <Label className="text-xs font-medium text-gray-700 dark:text-gray-300">Other Medical Conditions</Label>
               <Input
                 value={newAppointment.otherMorbidities}
@@ -906,6 +1050,54 @@ const HospitalAdminDashboard: React.FC = () => {
                 className="h-8 text-sm"
               />
             </div>
+
+            <div className="space-y-3">
+              <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                VAS Pain Assessment (1 = Minimum, 6 = Maximum)
+              </Label>
+
+              {[
+                "Pain Severity: How would you describe the pain you usually have in your knee?",
+                "Walking Endurance: For how long have you been able to walk before pain becomes severe?",
+                "Night Pain: Have you been troubled by pain from your knee in bed at night?",
+                "Instability / Giving Way: Have you felt that your knee might suddenly ‘give way’?",
+                "Stairs: Could you walk down one flight of stairs?",
+                "Rising from a Chair: After a meal, how painful has it been for you to stand up from a chair?"
+              ].map((question, index) => (
+                <div key={index} className="space-y-1">
+                  <p className="text-xs font-medium">{question}</p>
+                  <select
+                    value={newAppointment.vasScores[index] || ""}
+                    onChange={e => {
+                      const updated = [...newAppointment.vasScores];
+                      updated[index] = Number(e.target.value);
+                      const avg =
+                        updated.filter(v => v > 0).reduce((a, b) => a + b, 0) /
+                        (updated.filter(v => v > 0).length || 1);
+                      setNewAppointment({
+                        ...newAppointment,
+                        vasScores: updated,
+                        vasAverage: Number(avg.toFixed(2))
+                      });
+                    }}
+                    className="h-8 text-sm border rounded px-2"
+                  >
+                    <option value="">Select (1–6)</option>
+                    {[1, 2, 3, 4, 5, 6].map(num => (
+                      <option key={num} value={num}>
+                        {num}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ))}
+
+              {/* Show Average */}
+              <p className="text-xs text-gray-600 dark:text-gray-400">
+                <strong>VAS Average:</strong> {newAppointment.vasAverage || "—"} (1 = min, 6 = max)
+              </p>
+            </div>
+
             <div className="space-y-1">
               <Label className="text-xs font-medium text-gray-700 dark:text-gray-300">Doctor</Label>
               <select
@@ -931,79 +1123,82 @@ const HospitalAdminDashboard: React.FC = () => {
           </div>
           <DialogFooter className="p-4 border-t border-gray-100 dark:border-gray-800">
             <div className="flex justify-end gap-2 w-full">
-              <Button variant="outline" onClick={() => { setShowAddAppointmentModal(false); setPatientCode(""); }} className="h-8 text-xs">
+              <Button variant="outline" onClick={() => { setShowAddAppointmentModal(false); setpatientId(""); }} className="h-8 text-xs">
                 Cancel
               </Button>
               <Button
-                onClick={async () => {
-                  // Validate age and rehabilitation duration
-                  const age = Number(newAppointment.age);
-                  const rehabDuration = Number(newAppointment.rehabDuration);
-                  
-                  if (isNaN(age) || age < 0 || age > 150) {
-                    toast({
-                      title: "Invalid Age",
-                      description: "Age must be a valid number between 0 and 150 years",
-                      variant: "destructive"
-                    });
-                    return;
-                  }
-                  
-                  if (isNaN(rehabDuration) || rehabDuration < 0 || rehabDuration > 1000) {
-                    toast({
-                      title: "Invalid Rehabilitation Duration",
-                      description: "Rehabilitation duration must be a valid number between 0 and 1000 weeks",
-                      variant: "destructive"
-                    });
-                    return;
-                  }
-                  
-                  try {
+              onClick={async () => {
+                const age = Number(newAppointment.age);
+                const rehabDuration = Number(newAppointment.rehabDuration);
+
+                if (isNaN(age) || age < 0 || age > 150) {
+                  toast({ title: "Invalid Age", description: "Age must be 0–150", variant: "destructive" });
+                  return;
+                }
+
+                if (isNaN(rehabDuration) || rehabDuration < 0 || rehabDuration > 1000) {
+                  toast({ title: "Invalid Rehabilitation Duration", description: "Must be 0–1000 weeks", variant: "destructive" });
+                  return;
+                }
+
+                try {
                     const response = await hospitalAdminApi.createAppointment({
                       ...newAppointment,
-                      age: age,
+                      // age: age,
+                      // rehabDuration: String(rehabDuration),
+                      age: Number(age),   // ✅ convert
                       rehabDuration: String(rehabDuration),
+                      yearsWithKneePain: Number(newAppointment.yearsWithKneePain) || 0,
+                      monthsWithKneePain: Number(newAppointment.monthsWithKneePain) || 0,
+                      monthsSinceSurgery: Number(newAppointment.monthsSinceSurgery) || 0,
                       appointmentDate: new Date(newAppointment.appointmentDate).toISOString(),
-                      patientCode: patientCode || undefined // Include patientCode if it exists
+                      patientId: patientId || undefined // Include patientId if it exists
                     });
-                    
-                    // If this is a new patient (no patientCode provided), show the patient ID modal
-                    if (!patientCode) {
-                      setNewPatientId(response.data.data.patientCode);
-                      setShowPatientIdModal(true);
-                    } else {
-                      toast({ title: "Success", description: "Appointment created successfully" });
-                    }
-                    
-                    setShowAddAppointmentModal(false);
-                    setNewAppointment({
-                      name: "",
-                      age: "",
-                      sex: "Male",
-                      phoneNumber: "",
-                      address: "",
-                      kneeCondition: "",
-                      otherMorbidities: "",
-                      rehabDuration: "",
-                      mriImage: "",
-                      doctorId: "",
-                      appointmentDate: ""
-                    });
-                    setPatientCode("");
-                    fetchDashboardData();
-                  } catch (err: any) {
-                    toast({
-                      title: "Error",
-                      description: err.response?.data?.message || "Failed to create appointment",
-                      variant: "destructive"
-                    });
+
+                  if (!patientId) {
+                    setNewPatientId(response.data.data.patientId);
+                    setShowPatientIdModal(true);
+                  } else {
+                    toast({ title: "Success", description: "Appointment created successfully" });
                   }
-                }}
-                className="h-8 text-xs bg-green-600 hover:bg-green-700"
-              >
-                <Plus className="h-3 w-3 mr-1" />
-                Create Appointment
-              </Button>
+
+                  setShowAddAppointmentModal(false);
+                  setNewAppointment({
+                    name: "",
+                    age: "",
+                    sex: "Male",
+                    phoneNumber: "",
+                    address: "",
+                    yearsWithKneePain: "",
+                    monthsWithKneePain: "",
+                    kneeCondition: "",
+                    stageofknee: "",
+                    monthsSinceSurgery: "",
+                    otherMorbidities: "",
+                    AnyotherKneeIssues: "",
+                    vasScores: [0, 0, 0, 0, 0, 0], // ✅ array
+                    vasAverage: 0,
+                    rehabDuration: "",
+                    mriImage: "", // reset as empty string now
+                    doctorId: "",
+                    appointmentDate: "",
+                  });
+                  setpatientId("");
+                  fetchDashboardData();
+                } catch (err: any) {
+                  toast({
+                    title: "Error",
+                    description: err.response?.data?.message || "Failed to create appointment",
+                    variant: "destructive",
+                  });
+                }
+              }}
+              className="h-8 text-xs bg-green-600 hover:bg-green-700"
+            >
+              <Plus className="h-3 w-3 mr-1" />
+              Create Appointment
+            </Button>
+
             </div>
           </DialogFooter>
         </DialogContent>

@@ -86,82 +86,75 @@ const PatientTestReport = () => {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    const state = location.state as any;
+
+    if (state?.report) {
+      // If report was passed directly, just use it
+      setReport(state.report);
+      setLoading(false);
+      return;
+    }
+
     const fetchTestReport = async () => {
       try {
         setLoading(true);
-        // Get patient code from localStorage
         const patientData = localStorage.getItem("patientData");
         if (!patientData) {
           setError("Patient data not found. Please login again.");
           return;
         }
-
         const patient = JSON.parse(patientData);
-        const patientCode = patient.patientCode;
+        const patientId = patient.patientId;
 
-        // Fetch test report using the patient API
-        const response = await patientApi.getUniqueTest(testId, patientCode);
-        if (response.status !== 200) {
-          throw new Error('Failed to fetch test report');
-        }
+        const response = await patientApi.getUniqueTest(testId, patientId);
+        if (response.status !== 200) throw new Error("Failed to fetch test report");
 
-        const data = response.data.data;
-        setReport(data);
-        console.log("data", data);
+        setReport(response.data.data);
       } catch (err: any) {
-        console.error('Error fetching test report:', err);
-        setError(err.message || 'Failed to fetch test report');
+        setError(err.message || "Failed to fetch test report");
       } finally {
         setLoading(false);
       }
     };
 
-    if (testId) {
-      fetchTestReport();
-    }
-  }, [testId]);
+    if (testId) fetchTestReport();
+  }, [testId, location.state]);
 
   const handleDownloadPDF = async () => {
-    if (!reportRef.current || !report) return;
-
     try {
-      const canvas = await html2canvas(reportRef.current, {
-        scale: 2,
-        useCORS: true,
-        allowTaint: true,
-      });
+      const response = await patientApi.downloadReport(report._id);
 
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const imgWidth = 210;
-      const pageHeight = 295;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-      let heightLeft = imgHeight;
+      if (response.status === 200) {
+        const blob = new Blob([response.data], { type: "application/pdf" });
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.setAttribute(
+          "download",
+          `knee-health-report-${report.patient.name}-${new Date(report.testDate)
+            .toISOString()
+            .split("T")[0]}.pdf`
+        );
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
 
-      let position = 0;
-
-      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-      heightLeft -= pageHeight;
-
-      while (heightLeft >= 0) {
-        position = heightLeft - imgHeight;
-        pdf.addPage();
-        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-        heightLeft -= pageHeight;
+        toast({
+          title: "Report Downloaded",
+          description: "Your test report has been downloaded successfully",
+        });
+      } else {
+        toast({
+          title: "Download Failed",
+          description: "Unable to download the report. Please try again.",
+          variant: "destructive",
+        });
       }
-
-      const filename = `knee-health-report-${report.patient.name}-${new Date(report.testDate).toISOString().split('T')[0]}.pdf`;
-      pdf.save(filename);
-
-      toast({
-        title: "Report Downloaded",
-        description: "Your test report has been downloaded successfully",
-      });
     } catch (error) {
-      console.error('Error downloading PDF:', error);
+      console.error("Error downloading PDF:", error);
       toast({
         title: "Download Failed",
-        description: "Failed to download the report. Please try again.",
+        description: "Something went wrong while downloading the report.",
         variant: "destructive",
       });
     }

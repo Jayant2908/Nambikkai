@@ -38,7 +38,7 @@ import { patientApi } from "../services/api"
 const PatientDashboard = () => {
   const navigate = useNavigate();
   const [patient, setPatient] = useState<any>(null)
-  const [patientCode, setPatientCode] = useState("");
+  const [patientId, setpatientId] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [tests, setTests] = useState<any[]>([]);
@@ -54,19 +54,19 @@ const PatientDashboard = () => {
       console.log("patient is", patientData);
       
       // Fetch tests for this patient
-      if (patientData.patientCode) {
-        fetchPatientTests(patientData.patientCode);
+      if (patientData.patientId) {
+        fetchPatientTests(patientData.patientId);
       }
     } else {
       setLoading(false);
     }
   }, []);
 
-  const fetchPatientTests = async (patientCode: string) => {
+  const fetchPatientTests = async (patientId: string) => {
     try {
       setTestsLoading(true);
 
-      const response = await patientApi.getTests(patientCode);
+      const response = await patientApi.getTests(patientId);
       console.log("response is", response);
       setTests(response.data.data);
     } catch (err) {
@@ -89,12 +89,12 @@ const PatientDashboard = () => {
     otherMorbidities: patient?.otherMorbidities || "",
   })
 
-  const handlePatientCodeSubmit = async (e: React.FormEvent) => {
+  const handlepatientIdSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError("");
     try {
-      const res = await patientApi.getPatientByCode(patientCode);
+      const res = await patientApi.getPatientByCode(patientId);
       console.log(res.data.data);
       setPatient(res.data.data);
       localStorage.setItem("patientData", JSON.stringify(res.data.data));
@@ -158,12 +158,12 @@ const PatientDashboard = () => {
     return (
       <Layout>
         <div className="min-h-screen flex items-center justify-center">
-          <form onSubmit={handlePatientCodeSubmit} className="space-y-4 bg-white dark:bg-gray-900 p-8 rounded-lg shadow-md">
-            <Label htmlFor="patientCode">Enter your Patient Code</Label>
+          <form onSubmit={handlepatientIdSubmit} className="space-y-4 bg-white dark:bg-gray-900 p-8 rounded-lg shadow-md">
+            <Label htmlFor="patientId">Enter your Patient Code</Label>
             <Input
-              id="patientCode"
-              value={patientCode}
-              onChange={e => setPatientCode(e.target.value.toUpperCase())}
+              id="patientId"
+              value={patientId}
+              onChange={e => setpatientId(e.target.value.toUpperCase())}
               placeholder="e.g. ABC123"
               className="h-10 text-lg"
               maxLength={6}

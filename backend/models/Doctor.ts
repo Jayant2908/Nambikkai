@@ -29,6 +29,10 @@ const doctorSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Patient'
   }],
+  appointments: [{   // ✅ minimal addition
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Appointment'
+  }],
   testMetrics: {
     totalTests: {
       type: Number,
@@ -49,4 +53,4 @@ const doctorSchema = new mongoose.Schema({
   }
 });
 
-export const Doctor = mongoose.model('Doctor', doctorSchema); 
+export const Doctor = mongoose.model('Doctor', doctorSchema);

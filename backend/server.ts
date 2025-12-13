@@ -6,6 +6,7 @@ import hospitalAdminRoutes from './routes/hospitalAdmin';
 import doctorRoutes from './routes/doctor';
 import superAdminRoutes from './routes/SuperAdmin';
 import patientRoutes from './routes/patient';
+import bleRoutes from './routes/ble';
 
 const app: Express = express();
 
@@ -13,8 +14,8 @@ const app: Express = express();
 app.use(cors());
 
 // Body parsing middleware
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: "50mb" }));
+app.use(express.urlencoded({ limit: "50mb", extended: true }));
 
 // Logging middleware
 app.use((req, res, next) => {
@@ -37,6 +38,7 @@ mongoose.connect(process.env.MONGO_URI as string)
 // Routes
 app.use('/api/hospital-admin', hospitalAdminRoutes);
 app.use('/api/doctor', doctorRoutes);
+app.use('/api/ble', bleRoutes);
 app.use('/api/super-admin', superAdminRoutes);
 app.use('/api/patient', patientRoutes);
 
